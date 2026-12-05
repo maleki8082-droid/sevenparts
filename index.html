@@ -358,11 +358,27 @@ $('q').addEventListener('input',search);
   btn.addEventListener('click',function(){
     if(listening){try{rec.stop()}catch(e){state(false)}return}
     try{
-      rec=new Speech();rec.lang='fa-IR';rec.continuous=false;rec.interimResults=false;rec.maxAlternatives=1;
-      rec.onstart=function(){state(true);message('در حال شنیدن… نام مدل یا قطعه را بگویید.')};
+      rec=new Speech();rec.lang='fa-IR';rec.continuous=false;rec.interimResults=false;rec.maxAlternatives=3;
+      rec.onstart=function(){state(true);message('در حال شنیدن… نام قطعه و مدل را فارسی یا انگلیسی بگویید.')};
+      function voiceToCatalog(text){
+        var s=String(text||'').toLowerCase().replace(/[۰-۹]/g,function(d){return '۰۱۲۳۴۵۶۷۸۹'.indexOf(d)}).replace(/[٠-٩]/g,function(d){return '٠١٢٣٤٥٦٧٨٩'.indexOf(d)}).replace(/[يى]/g,'ی').replace(/ك/g,'ک').replace(/[آأإ]/g,'ا').replace(/[ـًٌٍَُِّْ]/g,' ').replace(/[^a-z0-9؀-ۿ]+/g,' ').replace(/\s+/g,' ').trim();
+        var rules=[
+          [/ال\s*سی\s*دی|السی\s*دی|ال\s*سی\s*دی|السی دی|اِل\s*سی\s*دی/g,'LCD'],
+          [/ساب\s*شارژ|ساب\s*چارج|سابشارژ|سابچارج/g,'SUB CH'],
+          [/بک\s*کاور|بککاور|بَک\s*کاور/g,'BACK COVER'],
+          [/فریم|فریمم/g,'FRIM'],
+          [/گلس\s*او\s*سی\s*ای|گلس\s*اوکا|گلس\s*او\s*سی\s*اِی/g,'GLASS OCA'],
+          [/ساب/g,'SUB'],
+          [/آ?\s*ده|آ?\s*۱۰/g,'10'],[/آ?\s*یازده/g,'11'],[/آ?\s*دوازده/g,'12'],[/آ?\s*سیزده/g,'13'],[/آ?\s*چهارده/g,'14'],[/آ?\s*پانزده/g,'15'],
+          [/ا\s*ده/g,'A10'],[/ای\s*ده/g,'A10'],[/ا\s*یازده/g,'A11'],[/ای\s*یازده/g,'A11']
+        ];
+        rules.forEach(function(r){s=s.replace(r[0],r[1])});
+        s=s.replace(/\bا\s*(10|11|12|13|14|15)\b/g,'A$1').replace(/\ba\s*(10|11|12|13|14|15)\b/gi,'A$1').replace(/\s+/g,' ').trim();
+        return s.toUpperCase();
+      }
       rec.onresult=function(ev){
         var said=ev.results&&ev.results[0]&&ev.results[0][0]?ev.results[0][0].transcript:'';
-        if(said){q.value=said.trim();q.dispatchEvent(new Event('input',{bubbles:true}));q.focus();message('عبارت تشخیص‌داده‌شده: «'+q.value+'»');}
+        if(said){var converted=voiceToCatalog(said);q.value=converted;q.dispatchEvent(new Event('input',{bubbles:true}));q.focus();message('شنیده شد: «'+said+'» ← جستجو: «'+converted+'»');}
       };
       rec.onerror=function(ev){
         state(false);
